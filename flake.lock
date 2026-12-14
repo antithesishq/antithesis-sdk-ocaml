@@ -14,23 +14,23 @@
         "url": "https://flakehub.com/f/edolstra/flake-compat/1.tar.gz"
       }
     },
-    "flakelight": {
+    "flake-parts": {
       "inputs": {
-        "nixpkgs": [
+        "nixpkgs-lib": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1776088252,
-        "narHash": "sha256-VdOuruyWaPxxVYduxHUjHBcma196A7PNIqdMdqacE/4=",
-        "owner": "nix-community",
-        "repo": "flakelight",
-        "rev": "56ebb2e6e0ac96742a36d71ff59ee24fff47ed19",
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
         "type": "github"
       },
       "original": {
-        "owner": "nix-community",
-        "repo": "flakelight",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
         "type": "github"
       }
     },
@@ -50,7 +50,7 @@
     "root": {
       "inputs": {
         "flake-compat": "flake-compat",
-        "flakelight": "flakelight",
+        "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs"
       }
     }
