@@ -1,0 +1,51 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+      - run: nix flake check --no-update-lock-file --keep-going --print-build-logs
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+      - name: Prepare development environment
+        run: nix develop --no-update-lock-file -c ocamlc -version
+      - name: Check OCaml formatting (Jane Street)
+        run: |
+          nix develop --no-update-lock-file -c find src format ppx test \
+            -type f \( -name '*.ml' -o -name '*.mli' \) -exec ocamlformat --check {} +
+      - name: Check Nix formatting
+        run: nix develop --no-update-lock-file -c nixfmt --check *.nix
+      - name: Check OCaml compiler warnings
+        run: nix develop --no-update-lock-file -c env OCAMLPARAM='_,warn-error=+a' dune build -j 4 @all @lint
+      - name: Lint opam manifests
+        run: |
+          nix develop --no-update-lock-file -c opam lint antithesis.opam ppx_antithesis.opam
+          git diff --exit-code -- '*.opam'
+
+  oxcaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: ocaml-variants.5.4.0+ox
+          opam-repositories: |
+            ox: git+https://github.com/oxcaml/opam-repository.git
+            default: https://opam.ocaml.org
+      - run: opam var oxcaml:release
+      - run: opam install . --deps-only -y
+      - run: opam exec -- dune build -j 4 @install
