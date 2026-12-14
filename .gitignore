@@ -1,2 +1,5 @@
 _build/
 *.install
+/result
+/result-*
+/_opam

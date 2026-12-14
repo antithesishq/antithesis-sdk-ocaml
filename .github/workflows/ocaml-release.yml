@@ -1,0 +1,85 @@
+name: Publish to opam
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub release tag (e.g. v1.2.3)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opam-release
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  archive:
+    if: github.repository == 'antithesishq/antithesis-sdk-ocaml' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.info.outputs.version }}
+      url: ${{ steps.info.outputs.url }}
+    steps:
+      - name: Validate the release
+        id: info
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            --jq '(.isDraft or .isPrerelease)' | grep -qx false
+          version="${TAG#v}"
+          asset="antithesis-$version.tar.gz"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+          echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$asset" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Attach the source archive or verify the existing asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ steps.info.outputs.asset }}
+        run: |
+          git archive --prefix="${ASSET%.tar.gz}/" HEAD | gzip -n > "$ASSET"
+          if gh release download "$TAG" --pattern "$ASSET" --dir "$RUNNER_TEMP"; then
+            cmp "$ASSET" "$RUNNER_TEMP/$ASSET"
+          else
+            gh release upload "$TAG" "$ASSET"
+          fi
+
+  opam-publish:
+    needs: archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+          opam-pin: false
+      - name: Check both packages
+        run: |
+          opam lint antithesis.opam ppx_antithesis.opam
+          opam install opam-publish -y
+      - name: Open one opam-repository pull request for both packages
+        env:
+          OPAM_PUBLISH_GH_TOKEN: ${{ secrets.OPAM_PUBLISH_TOKEN }}
+          VERSION: ${{ needs.archive.outputs.version }}
+          ASSET_URL: ${{ needs.archive.outputs.url }}
+        run: |
+          : "${OPAM_PUBLISH_GH_TOKEN:?Set the OPAM_PUBLISH_TOKEN repository secret}"
+          opam publish --repo ocaml/opam-repository -v "$VERSION" \
+            --no-browser --no-confirmation "$ASSET_URL" .
