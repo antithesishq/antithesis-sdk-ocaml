@@ -5,12 +5,21 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing GitHub release tag (e.g. v1.2.3)
+        description: Proposed tag for a dry run, or an existing release tag to publish (e.g. v1.2.3)
         required: true
         type: string
+      dry-run:
+        description: Test the selected branch or tag without publishing
+        required: true
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    shell: bash
 
 concurrency:
   group: opam-release
@@ -20,66 +29,100 @@ env:
   TAG: ${{ inputs.tag || github.event.release.tag_name }}
 
 jobs:
-  archive:
-    if: github.repository == 'antithesishq/antithesis-sdk-ocaml' && !github.event.release.prerelease
+  prepare:
+    if: inputs.dry-run || (github.repository == 'antithesishq/antithesis-sdk-ocaml' && !github.event.release.prerelease)
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     outputs:
       version: ${{ steps.info.outputs.version }}
-      url: ${{ steps.info.outputs.url }}
     steps:
-      - name: Validate the release
+      - name: Validate the tag
         id: info
+        run: |
+          if ! [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Expected a release tag like v1.2.3 or 1.2.3"
+            exit 1
+          fi
+          version="${TAG#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Verify the published release
+        if: ${{ !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
             --jq '(.isDraft or .isPrerelease)' | grep -qx false
-          version="${TAG#v}"
-          asset="antithesis-$version.tar.gz"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "asset=$asset" >> "$GITHUB_OUTPUT"
-          echo "url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$asset" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v6
         with:
-          ref: refs/tags/${{ env.TAG }}
-          persist-credentials: false
-      - name: Attach the source archive or verify the existing asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ASSET: ${{ steps.info.outputs.asset }}
-        run: |
-          git archive --prefix="${ASSET%.tar.gz}/" HEAD | gzip -n > "$ASSET"
-          if gh release download "$TAG" --pattern "$ASSET" --dir "$RUNNER_TEMP"; then
-            cmp "$ASSET" "$RUNNER_TEMP/$ASSET"
-          else
-            gh release upload "$TAG" "$ASSET"
-          fi
-
-  opam-publish:
-    needs: archive
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ inputs.dry-run && github.sha || format('refs/tags/{0}', env.TAG) }}
           persist-credentials: false
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.5"
           opam-pin: false
-      - name: Check both packages
+          cache: false
+      - name: Lint and install both packages from the release archive
+        env:
+          version: ${{ steps.info.outputs.version }}
         run: |
           opam lint antithesis.opam ppx_antithesis.opam
-          opam install opam-publish -y
+          archive="$GITHUB_WORKSPACE/antithesis-$version.tar.gz"
+          git archive --prefix="antithesis-$version/" HEAD | gzip -n > "$archive"
+          checksum=$(sha256sum "$archive" | cut -d ' ' -f1)
+          repo="$RUNNER_TEMP/opam-preview"
+          mkdir -p "$repo"
+          echo 'opam-version: "2.0"' > "$repo/repo"
+          for pkg in antithesis ppx_antithesis; do
+            dir="$repo/packages/$pkg/$pkg.$version"
+            mkdir -p "$dir"
+            cp "$pkg.opam" "$dir/opam"
+            printf '\nurl { src: "file://%s" checksum: "sha256=%s" }\n' "$archive" "$checksum" >> "$dir/opam"
+          done
+          opam repository add preview "$repo" --this-switch -y
+          opam install "antithesis.$version" "ppx_antithesis.$version" -y
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.dry-run }}
+        with:
+          name: opam-release
+          path: |
+            antithesis-${{ steps.info.outputs.version }}.tar.gz
+            antithesis.opam
+            ppx_antithesis.opam
+          retention-days: 1
+
+  publish:
+    needs: prepare
+    # Even opam publish --dry-run can create a GitHub fork.
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      ASSET: antithesis-${{ needs.prepare.outputs.version }}.tar.gz
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: opam-release
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.5"
+          opam-pin: false
+      - run: opam install opam-publish -y
+      - name: Attach the tested archive or verify the existing asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release download "$TAG" --pattern "$ASSET" --dir "$RUNNER_TEMP"; then
+            cmp "$ASSET" "$RUNNER_TEMP/$ASSET"
+          else
+            gh release upload "$TAG" "$ASSET"
+          fi
       - name: Open one opam-repository pull request for both packages
         env:
           OPAM_PUBLISH_GH_TOKEN: ${{ secrets.OPAM_PUBLISH_TOKEN }}
-          VERSION: ${{ needs.archive.outputs.version }}
-          ASSET_URL: ${{ needs.archive.outputs.url }}
         run: |
           : "${OPAM_PUBLISH_GH_TOKEN:?Set the OPAM_PUBLISH_TOKEN repository secret}"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$ASSET"
           opam publish --repo ocaml/opam-repository -v "$VERSION" \
-            --no-browser --no-confirmation "$ASSET_URL" .
+            --no-browser --no-confirmation "$url" .
