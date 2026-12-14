@@ -1,18 +1,15 @@
 name: Publish to opam
 on:
-  release:
-    types: [published]
   workflow_dispatch:
     inputs:
-      tag:
-        description: Proposed tag for a dry run, or an existing release tag to publish (e.g. v1.2.3)
-        required: true
-        type: string
       dry-run:
-        description: Test the selected branch or tag without publishing
-        required: true
+        description: Preview and install both packages without publishing
         type: boolean
         default: true
+      tag:
+        description: Leave blank for pending release notes, or retry an existing tag (e.g. v0.1.0)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -25,98 +22,101 @@ concurrency:
   group: opam-release
   cancel-in-progress: false
 
-env:
-  TAG: ${{ inputs.tag || github.event.release.tag_name }}
-
 jobs:
   prepare:
-    if: inputs.dry-run || (github.repository == 'antithesishq/antithesis-sdk-ocaml' && !github.event.release.prerelease)
+    if: inputs.dry-run || (github.repository == 'antithesishq/antithesis-sdk-ocaml' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.info.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
     steps:
-      - name: Validate the tag
-        id: info
-        run: |
-          if ! [[ "$TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Expected a release tag like v1.2.3 or 1.2.3"
-            exit 1
-          fi
-          version="${TAG#v}"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - name: Verify the published release
-        if: ${{ !inputs.dry-run }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
-            --jq '(.isDraft or .isPrerelease)' | grep -qx false
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.dry-run && github.sha || format('refs/tags/{0}', env.TAG) }}
+          fetch-depth: 0
           persist-credentials: false
+      - name: Prepare the changelog and local release tag
+        id: plan
+        env:
+          TAG: ${{ inputs.tag }}
+        run: python3 .github/scripts/release.py prepare
       - uses: ocaml/setup-ocaml@v3
+        if: steps.plan.outputs.tag
         with:
           ocaml-compiler: "5.5"
           opam-pin: false
           cache: false
       - name: Lint and install both packages from the release archive
+        if: steps.plan.outputs.tag
         env:
-          version: ${{ steps.info.outputs.version }}
+          VERSION: ${{ steps.plan.outputs.version }}
         run: |
           opam lint antithesis.opam ppx_antithesis.opam
-          archive="$GITHUB_WORKSPACE/antithesis-$version.tar.gz"
-          git archive --prefix="antithesis-$version/" HEAD | gzip -n > "$archive"
+          archive="$RUNNER_TEMP/antithesis-$VERSION.tar.gz"
+          git archive --prefix="antithesis-$VERSION/" HEAD | gzip -n > "$archive"
           checksum=$(sha256sum "$archive" | cut -d ' ' -f1)
           repo="$RUNNER_TEMP/opam-preview"
           mkdir -p "$repo"
           echo 'opam-version: "2.0"' > "$repo/repo"
           for pkg in antithesis ppx_antithesis; do
-            dir="$repo/packages/$pkg/$pkg.$version"
+            dir="$repo/packages/$pkg/$pkg.$VERSION"
             mkdir -p "$dir"
             cp "$pkg.opam" "$dir/opam"
             printf '\nurl { src: "file://%s" checksum: "sha256=%s" }\n' "$archive" "$checksum" >> "$dir/opam"
           done
           opam repository add preview "$repo" --this-switch -y
-          opam install "antithesis.$version" "ppx_antithesis.$version" -y
+          opam install "antithesis.$VERSION" "ppx_antithesis.$VERSION" -y
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.dry-run }}
+        if: steps.plan.outputs.tag && !inputs.dry-run
         with:
           name: opam-release
           path: |
-            antithesis-${{ steps.info.outputs.version }}.tar.gz
-            antithesis.opam
-            ppx_antithesis.opam
+            ${{ runner.temp }}/antithesis-${{ steps.plan.outputs.version }}.tar.gz
+            ${{ runner.temp }}/notes.md
+            ${{ runner.temp }}/release.bundle
           retention-days: 1
 
   publish:
     needs: prepare
-    # Even opam publish --dry-run can create a GitHub fork.
-    if: ${{ !inputs.dry-run }}
+    if: needs.prepare.outputs.tag && !inputs.dry-run
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
+      TAG: ${{ needs.prepare.outputs.tag }}
       VERSION: ${{ needs.prepare.outputs.version }}
       ASSET: antithesis-${{ needs.prepare.outputs.version }}.tar.gz
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: opam-release
+          path: ${{ runner.temp }}/release
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.5"
           opam-pin: false
       - run: opam install opam-publish -y
-      - name: Attach the tested archive or verify the existing asset
+      - name: Push the tested commit and tag together
+        if: ${{ !inputs.tag }}
+        run: |
+          git fetch "$RUNNER_TEMP/release/release.bundle" "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "refs/tags/$TAG"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+      - name: Publish the tested archive with the changelog entry
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          if gh release download "$TAG" --pattern "$ASSET" --dir "$RUNNER_TEMP"; then
-            cmp "$ASSET" "$RUNNER_TEMP/$ASSET"
+          archive="$RUNNER_TEMP/release/$ASSET"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" "$archive" --verify-tag --title "$TAG" \
+              --notes-file "$RUNNER_TEMP/release/notes.md"
+          elif gh release download "$TAG" --pattern "$ASSET" --dir "$RUNNER_TEMP"; then
+            cmp "$archive" "$RUNNER_TEMP/$ASSET"
           else
-            gh release upload "$TAG" "$ASSET"
+            gh release upload "$TAG" "$archive"
           fi
       - name: Open one opam-repository pull request for both packages
         env:
