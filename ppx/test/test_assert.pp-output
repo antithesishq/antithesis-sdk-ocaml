@@ -1,0 +1,86 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct
+        [@@@ocaml.warning "-40-41-42"]
+        let assertion_0 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_assert.ml";
+                        pos_lnum = 2;
+                        pos_bol = 38;
+                        pos_cnum = 40
+                      } ~assert_type:Always "n is non-negative"
+        let assertion_1 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_assert.ml";
+                        pos_lnum = 3;
+                        pos_bol = 91;
+                        pos_cnum = 93
+                      } ~assert_type:Sometimes "n is sometimes positive"
+        let assertion_2 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_assert.ml";
+                        pos_lnum = 4;
+                        pos_bol = 164;
+                        pos_cnum = 166
+                      } ~assert_type:Always_or_unreachable "n is small"
+        let assertion_3 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_assert.ml";
+                        pos_lnum = 5;
+                        pos_bol = 252;
+                        pos_cnum = 254
+                      } ~assert_type:Reachable "reached the end of check"
+        let assertion_4 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_assert.ml";
+                        pos_lnum = 6;
+                        pos_bol = 332;
+                        pos_cnum = 348
+                      } ~assert_type:Unreachable "unreachable branch"
+      end
+  end
+let _check (n : int) (msg : string) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_0 ~details:[] (n >= 0);
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_1
+      ~details:[("n",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_int) n)))] (n > 0);
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_2
+      ~details:[("n",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_int) n)));
+               ("msg",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) msg)))] (n < 100);
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_3
+      ~details:[("doubled",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_int) (n * 2))))] true;
+  if false
+  then
+    (if Ppx_antithesis_runtime.enabled
+     then
+       Ppx_antithesis_runtime.Assert.run
+         Ppx_antithesis__assertion_catalog.assertion_4 ~details:[] false)

@@ -1,0 +1,6 @@
+(library
+ (name antithesis)
+ (public_name antithesis)
+ (foreign_stubs
+  (language c)
+  (names random_stubs)))

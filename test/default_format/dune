@@ -1,0 +1,9 @@
+; Checks the [-antithesis-format] flag, which sets the format for a whole library.
+
+(library
+ (name antithesis_test_default_format)
+ (optional)
+ (libraries antithesis sexplib0)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_antithesis ppx_sexp_conv -antithesis-format=sexp)))

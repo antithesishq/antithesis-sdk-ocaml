@@ -1,0 +1,16 @@
+; Overrides the [env] stanza in ../dune: an empty [ANTITHESIS_SDK_LOCAL_OUTPUT] counts as
+; unset, so the SDK is disabled here.
+
+(env
+ (_
+  (env-vars
+   (ANTITHESIS_OUTPUT_DIR "")
+   (ANTITHESIS_SDK_LOCAL_OUTPUT ""))))
+
+(library
+ (name antithesis_test_disabled)
+ (optional)
+ (libraries antithesis)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_antithesis)))

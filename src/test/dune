@@ -1,0 +1,15 @@
+; Enables the SDK for these tests. Records go to [sdk.jsonl] in the build directory unless
+; a test captures them with [Raw.Writer.For_testing.capture].
+
+(env
+ (_
+  (env-vars
+   (ANTITHESIS_OUTPUT_DIR "")
+   (ANTITHESIS_SDK_LOCAL_OUTPUT sdk.jsonl))))
+
+(library
+ (name antithesis_sdk_test)
+ (libraries antithesis yojson)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect)))

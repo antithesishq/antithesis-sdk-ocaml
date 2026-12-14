@@ -1,0 +1,10 @@
+; Separate from ../ (whose [env] stanza also applies here) because dune runs each test
+; module of a library in its own process, in parallel, and they all append to the same
+; output file.
+
+(library
+ (name antithesis_sdk_writer_test)
+ (libraries antithesis yojson)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect)))

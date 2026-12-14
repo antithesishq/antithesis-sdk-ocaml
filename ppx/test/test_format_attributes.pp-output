@@ -1,0 +1,57 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct [@@@ocaml.warning "-40-41-42"] end
+  end
+let _check (n : int) (s : string) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"fields"
+      ~details:[("by_type",
+                  (Antithesis_format.Sexp.serialize
+                     ((let open! Antithesis_format.Sexp.Primitives in
+                         [%sexp_of : int]) by_type)));
+               ("by_value",
+                 (Antithesis_format.Sexp.serialize
+                    ((let open! Antithesis_format.Sexp.Primitives in
+                        [%sexp_of : int]) n)));
+               ("plain",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) s)))];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"record"
+      ~details:[("n",
+                  (Antithesis_format.Sexp.serialize
+                     ((let open! Antithesis_format.Sexp.Primitives in
+                         [%sexp_of : int]) n)));
+               ("s",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) s)))];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"site"
+      ~details:[("n",
+                  (Antithesis_format.Sexp.serialize
+                     ((let open! Antithesis_format.Sexp.Primitives in
+                         [%sexp_of : int]) n)));
+               ("s",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) s)))];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"both"
+      ~details:[("n",
+                  (Antithesis_format.Yojson.serialize
+                     ((let open! Antithesis_format.Yojson.Primitives in
+                         [%yojson_of : int]) n)))];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"named"
+      ~details:[("n",
+                  (Antithesis_format.Jsonaf.serialize
+                     ((let open! Antithesis_format.Jsonaf.Primitives in
+                         [%jsonaf_of : int]) n)))]

@@ -1,0 +1,20 @@
+(library
+ (name ppx_antithesis)
+ (public_name ppx_antithesis)
+ (kind ppx_rewriter)
+ (modules :standard \ ppx_compat_oxcaml ppx_compat_upstream)
+ (libraries ppxlib)
+ (ppx_runtime_libraries ppx_antithesis.runtime antithesis.format)
+ (preprocess
+  (pps ppxlib.metaquot)))
+
+; [ppx_compat.ml] abstracts over the AST differences between OCaml and OxCaml; pick the
+; variant for the compiler in use.
+
+(rule
+ (target ppx_compat.ml)
+ (action
+  (with-stdout-to
+   %{target}
+   (bash
+    "case '%{ocaml_version}' in *+ox*) cat %{dep:ppx_compat_oxcaml.ml};; *) cat %{dep:ppx_compat_upstream.ml};; esac"))))

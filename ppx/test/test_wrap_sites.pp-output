@@ -1,0 +1,46 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct
+        [@@@ocaml.warning "-40-41-42"]
+        let assertion_0 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_wrap_sites.ml";
+                        pos_lnum = 4;
+                        pos_bol = 127;
+                        pos_cnum = 129
+                      } ~assert_type:Always "n is non-negative"
+        let assertion_1 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_wrap_sites.ml";
+                        pos_lnum = 5;
+                        pos_bol = 180;
+                        pos_cnum = 182
+                      } ~assert_type:Sometimes ~operand_type:Int
+            ~condition:GT "n is sometimes large"
+      end
+  end
+let _check (n : int) =
+  [%wrap_me
+    if Ppx_antithesis_runtime.enabled
+    then
+      Ppx_antithesis_runtime.Assert.run
+        Ppx_antithesis__assertion_catalog.assertion_0 ~details:[] (n >= 0)];
+  [%wrap_me
+    if Ppx_antithesis_runtime.enabled
+    then
+      Ppx_antithesis_runtime.Guidance.Numeric.run
+        Ppx_antithesis__assertion_catalog.assertion_1 ~details:[] ~left:n
+        ~right:10];
+  [%wrap_me
+    if Ppx_antithesis_runtime.enabled
+    then
+      Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"checkpoint"
+        ~details:[]];
+  [%wrap_me
+    if Ppx_antithesis_runtime.enabled
+    then Ppx_antithesis_runtime.Lifecycle.setup_complete ~details:[]]

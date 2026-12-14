@@ -1,0 +1,116 @@
+;; Each test_*.ml is preprocessed with ppx_antithesis and the result compared against
+;; the matching .pp-output file, and also compiled to check that the expansion typechecks.
+
+(executable
+ (name pp)
+ (modules pp)
+ (libraries ppx_antithesis ppxlib))
+
+(library
+ (name ppx_antithesis_test)
+ (modules test_assert test_numeric_guidance test_boolean_guidance test_event)
+ (libraries antithesis)
+ (preprocess
+  (pps ppx_antithesis)))
+
+(rule
+ (with-stdout-to
+  test_assert.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_assert.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_assert.pp-output test_assert.pp-output.gen)))
+
+(rule
+ (with-stdout-to
+  test_numeric_guidance.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_numeric_guidance.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_numeric_guidance.pp-output test_numeric_guidance.pp-output.gen)))
+
+(rule
+ (with-stdout-to
+  test_boolean_guidance.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_boolean_guidance.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_boolean_guidance.pp-output test_boolean_guidance.pp-output.gen)))
+
+(rule
+ (with-stdout-to
+  test_event.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_event.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_event.pp-output test_event.pp-output.gen)))
+
+(rule
+ (with-stdout-to
+  test_errors.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_errors.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_errors.pp-output test_errors.pp-output.gen)))
+
+; Not compiled: nothing expands the derivers' extensions.
+
+(rule
+ (with-stdout-to
+  test_format_attributes.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run %{exe:pp.exe} --impl %{dep:test_format_attributes.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff
+   test_format_attributes.pp-output
+   test_format_attributes.pp-output.gen)))
+
+; Not compiled: nothing expands [%wrap_me ...].
+
+(rule
+ (with-stdout-to
+  test_wrap_sites.pp-output.gen
+  (chdir
+   %{workspace_root}
+   (run
+    %{exe:pp.exe}
+    -antithesis-wrap-sites
+    wrap_me
+    --impl
+    %{dep:test_wrap_sites.ml}))))
+
+(rule
+ (alias runtest)
+ (package ppx_antithesis)
+ (action
+  (diff test_wrap_sites.pp-output test_wrap_sites.pp-output.gen)))

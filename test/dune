@@ -1,0 +1,21 @@
+; Tests of ppx_antithesis. The SDK's own tests are in src/test.
+;
+; The libraries here and below are optional, so that the antithesis package's tests
+; (dune build -p antithesis @runtest), which can't see ppx_antithesis, skip them.
+;
+; Enables the SDK for the tests in this directory and below. Output goes to /dev/null
+; unless a test captures it with [Raw.Writer.For_testing.capture].
+
+(env
+ (_
+  (env-vars
+   (ANTITHESIS_OUTPUT_DIR "")
+   (ANTITHESIS_SDK_LOCAL_OUTPUT /dev/null))))
+
+(library
+ (name antithesis_test)
+ (optional)
+ (libraries antithesis antithesis.format ppx_yojson_conv_lib sexplib0 yojson)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_antithesis ppx_sexp_conv ppx_yojson_conv)))

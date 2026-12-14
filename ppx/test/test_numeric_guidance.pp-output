@@ -1,0 +1,92 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct
+        [@@@ocaml.warning "-40-41-42"]
+        let assertion_0 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_numeric_guidance.ml";
+                        pos_lnum = 2;
+                        pos_bol = 50;
+                        pos_cnum = 52
+                      } ~assert_type:Always ~operand_type:Int ~condition:GTE
+            "n is non-negative"
+        let assertion_1 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_numeric_guidance.ml";
+                        pos_lnum = 3;
+                        pos_bol = 120;
+                        pos_cnum = 122
+                      } ~assert_type:Always ~operand_type:Int ~condition:LT
+            "n is small"
+        let assertion_2 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_numeric_guidance.ml";
+                        pos_lnum = 4;
+                        pos_bol = 211;
+                        pos_cnum = 213
+                      } ~assert_type:Always ~operand_type:Float ~condition:GT
+            "f is positive"
+        let assertion_3 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_numeric_guidance.ml";
+                        pos_lnum = 5;
+                        pos_bol = 280;
+                        pos_cnum = 282
+                      } ~assert_type:Sometimes ~operand_type:Float
+            ~condition:LTE "f is sometimes small"
+        let assertion_4 =
+          Ppx_antithesis_runtime.Guidance.Numeric.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_numeric_guidance.ml";
+                        pos_lnum = 7;
+                        pos_bol = 380;
+                        pos_cnum = 382
+                      } ~assert_type:Sometimes ~operand_type:Float
+            ~condition:LT "f is sometimes large"
+      end
+  end
+let _check (n : int) (f : float) (msg : string) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Numeric.run
+      Ppx_antithesis__assertion_catalog.assertion_0 ~details:[] ~left:n
+      ~right:0;
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Numeric.run
+      Ppx_antithesis__assertion_catalog.assertion_1
+      ~details:[("message",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_string) msg)))] ~left:n ~right:100;
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Numeric.run
+      Ppx_antithesis__assertion_catalog.assertion_2 ~details:[] ~left:f
+      ~right:0.0;
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Numeric.run
+      Ppx_antithesis__assertion_catalog.assertion_3
+      ~details:[("f",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_float) f)))] ~left:f ~right:100.0;
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Numeric.run
+      Ppx_antithesis__assertion_catalog.assertion_4
+      ~details:[("f",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_float) f)))] ~left:16.0 ~right:f

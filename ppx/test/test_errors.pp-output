@@ -1,0 +1,125 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct
+        [@@@ocaml.warning "-40-41-42"]
+        let assertion_0 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_errors.ml";
+                        pos_lnum = 59;
+                        pos_bol = 2180;
+                        pos_cnum = 2197
+                      } ~assert_type:Reachable "message"
+        let assertion_1 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_errors.ml";
+                        pos_lnum = 60;
+                        pos_bol = 2259;
+                        pos_cnum = 2276
+                      } ~assert_type:Reachable "message"
+        let assertion_2 =
+          Ppx_antithesis_runtime.Assert.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname = "ppx/test/test_errors.ml";
+                        pos_lnum = 63;
+                        pos_bol = 2396;
+                        pos_cnum = 2413
+                      } ~assert_type:Reachable "message"
+      end
+  end
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.always condition \"message\"] or [%antithesis.always condition \"message\" { details }]"]
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.reachable \"message\"] or [%antithesis.reachable \"message\" { details }]"]
+let n = 0
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.always condition \"message\"] or [%antithesis.always condition \"message\" { details }]"]
+let (_ : unit) =
+  [%ocaml.error
+    "details are written as a record at the end, e.g. { key : t = expr }"]
+let (_ : unit) =
+  [%ocaml.error "detail n needs a type, e.g. { n : t } or { n : t = expr }"]
+let (_ : unit) =
+  [%ocaml.error "detail n needs a type, e.g. { n : t } or { n : t = expr }"]
+module M = struct type t = {
+                    n: int } end
+let (_ : unit) =
+  [%ocaml.error "detail keys must be plain names, e.g. { n : t = expr }"]
+let (_ : unit) = [%ocaml.error "duplicate detail n"]
+let r = { M.n = 1 }
+let (_ : unit) =
+  [%ocaml.error "the details record can't use [with]; list every detail"]
+let (_ : unit) =
+  [%ocaml.error
+    "the left-hand side of an Antithesis guidance comparison must have an explicit [int] or [float] type annotation, e.g. [((x : int) < y)]"]
+let (_ : unit) =
+  [%ocaml.error
+    "the Antithesis guidance ppx only supports [int] and [float]; if more types would be useful, please talk to the Antithesis ppx devs"]
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.guidance.sometimes_all { bool1; bool2 = 1 < 5 } \"message\"] or [%antithesis.guidance.sometimes_all { bool1; bool2 = 1 < 5 } \"message\" { details }]"]
+let (_ : unit) = [%ocaml.error "expected a plain name, e.g. { b = ... }"]
+let (_ : unit) =
+  [%ocaml.error
+    "conflicting Antithesis formats [@jsonaf] and [@sexp]; use only one"]
+let (_ : unit) =
+  [%ocaml.error
+    "conflicting Antithesis formats [@sexp] and [@antithesis.format mine]; use only one"]
+let (_ : unit) =
+  [%ocaml.error
+    "conflicting format attributes on detail n's type and value; use only one"]
+let (_ : unit) =
+  [%ocaml.error
+    "conflicting Antithesis formats [@yojson] and [@sexp]; use only one"]
+let (_ : unit) =
+  [%ocaml.error
+    "conflicting Antithesis formats [@yojson] and [@sexp]; use only one"]
+let (_ : unit) =
+  [%ocaml.error
+    "invalid Antithesis format name \"Mine\"; expected a lowercase identifier"]
+let (_ : unit) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_0
+      ~details:[("f",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         [%ocaml.error
+                           "the json format can't convert int -> int; use a named type with a json_of_t function, or another format, e.g. [@sexp]"])
+                        Fun.id)))] true
+let (_ : unit) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_1
+      ~details:[("v",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         [%ocaml.error
+                           "the json format can't convert [ `A ]; use a named type with a json_of_t function, or another format, e.g. [@sexp]"])
+                        `A)))] true
+let (_ : unit) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Assert.run
+      Ppx_antithesis__assertion_catalog.assertion_2
+      ~details:[("t",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         [%ocaml.error
+                           "the json format can't convert a tuple with both labeled and unlabeled components; label all of them, or none"])
+                        ([%ppxlib.migration.pexp_labeled_tuple_5_4
+                           (((`Some `x), 1), (`None, 2))]))))] true
+let (_ : unit) = [%ocaml.error "[@sexp] takes no payload"]
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.setup_complete] or [%antithesis.setup_complete { details }]"]
+let (_ : unit) =
+  [%ocaml.error
+    "expected [%antithesis.event \"event_name\"] or [%antithesis.event \"event_name\" { details }]"]

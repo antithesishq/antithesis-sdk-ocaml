@@ -1,0 +1,97 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct [@@@ocaml.warning "-40-41-42"] end
+  end
+type payload = {
+  count: int ;
+  label: string }
+let json_of_payload { count; label } =
+  Antithesis.Json.serialize
+    (`Object
+       [("count", (`Number (Int.to_string count)));
+       ("label", (`String label))])
+module Id =
+  struct
+    type t = int
+    let json_of_t : t -> Antithesis.Json.value =
+      Antithesis.Json.Primitives.json_of_int
+  end
+let _check (n : int) (msg : string) =
+  let messages = [msg] in
+  let payload = { count = n; label = msg } in
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"started"
+      ~details:[];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.send_event ~event_name:"checkpoint"
+      ~details:[("n",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_int) n)));
+               ("message",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) msg)));
+               ("messages",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_list json_of_string) messages)));
+               ("payload",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_payload) payload)));
+               ("pair",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        fun (ppx_antithesis__0, ppx_antithesis__1) ->
+                          Antithesis.Json.Serializer.array
+                            (fun ppx_antithesis__elements ->
+                               Antithesis.Json.Serializer.element
+                                 (json_of_int ppx_antithesis__0)
+                                 ppx_antithesis__elements;
+                               Antithesis.Json.Serializer.element
+                                 (json_of_string ppx_antithesis__1)
+                                 ppx_antithesis__elements)) (n, msg))));
+               ("point",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        fun
+                          [%ppxlib.migration.ppat_labeled_tuple_5_4 ?
+                            (((x, ppx_antithesis__0), (y, ppx_antithesis__1)),
+                             closed_)]
+                          ->
+                          Antithesis.Json.Serializer.object_
+                            (fun ppx_antithesis__fields ->
+                               Antithesis.Json.Serializer.field "x"
+                                 (json_of_int ppx_antithesis__0)
+                                 ppx_antithesis__fields;
+                               Antithesis.Json.Serializer.field "y"
+                                 (json_of_string ppx_antithesis__1)
+                                 ppx_antithesis__fields))
+                       ([%ppxlib.migration.pexp_labeled_tuple_5_4
+                          (((`Some `x), n), ((`Some `y), msg))]))));
+               ("nested",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_list (json_of_option json_of_int)) [Some n])));
+               ("id",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        Id.json_of_t) n)))]
+let _setup (n : int) =
+  if Ppx_antithesis_runtime.enabled
+  then Ppx_antithesis_runtime.Lifecycle.setup_complete ~details:[];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Lifecycle.setup_complete
+      ~details:[("n",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_int) n)));
+               ("label",
+                 (Antithesis_format.Json.serialize
+                    ((let open! Antithesis_format.Json.Primitives in
+                        json_of_string) "ready")))]

@@ -1,0 +1,23 @@
+; [Antithesis_format.Json] is always built. Each of the other submodules is only built if
+; its JSON library is installed.
+
+(library
+ (name antithesis_format)
+ (public_name antithesis.format)
+ (libraries
+  antithesis
+  (select
+   format_yojson.ml
+   from
+   (yojson ppx_yojson_conv_lib -> format_yojson.available.ml)
+   (-> format_yojson.unavailable.ml))
+  (select
+   format_jsonaf.ml
+   from
+   (jsonaf -> format_jsonaf.available.ml)
+   (-> format_jsonaf.unavailable.ml))
+  (select
+   format_sexp.ml
+   from
+   (sexplib0 -> format_sexp.available.ml)
+   (-> format_sexp.unavailable.ml))))

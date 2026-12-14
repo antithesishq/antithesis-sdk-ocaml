@@ -1,0 +1,11 @@
+; Checks the jsonaf format, alongside ppx_jane (whose ppxes, e.g. ppx_log, declare
+; attributes of their own). Skipped unless jsonaf, ppx_jsonaf_conv and ppx_jane are
+; installed (along with core).
+
+(library
+ (name antithesis_test_jsonaf)
+ (optional)
+ (libraries antithesis core jsonaf)
+ (inline_tests)
+ (preprocess
+  (pps ppx_expect ppx_antithesis ppx_jane ppx_jsonaf_conv ppx_yojson_conv)))

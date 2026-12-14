@@ -1,0 +1,4 @@
+(library
+ (name ppx_antithesis_runtime)
+ (public_name ppx_antithesis.runtime)
+ (libraries antithesis))

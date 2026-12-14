@@ -1,0 +1,43 @@
+open
+  struct
+    module Ppx_antithesis__assertion_catalog =
+      struct
+        [@@@ocaml.warning "-40-41-42"]
+        let assertion_0 =
+          Ppx_antithesis_runtime.Guidance.Boolean.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_boolean_guidance.ml";
+                        pos_lnum = 2;
+                        pos_bol = 59;
+                        pos_cnum = 61
+                      } ~semantics:Always_some "one is always true"
+        let assertion_1 =
+          Ppx_antithesis_runtime.Guidance.Boolean.declare
+            ~location:{
+                        Stdlib.Lexing.pos_fname =
+                          "ppx/test/test_boolean_guidance.ml";
+                        pos_lnum = 4;
+                        pos_bol = 165;
+                        pos_cnum = 167
+                      } ~semantics:Sometimes_all "sometimes all are true"
+      end
+  end
+let _check (b : bool) (n : int) (m : int) (msg : string) =
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Boolean.run
+      Ppx_antithesis__assertion_catalog.assertion_0
+      ~details:[("msg",
+                  (Antithesis_format.Json.serialize
+                     ((let open! Antithesis_format.Json.Primitives in
+                         json_of_string) msg)))]
+      [("b", b); ("b2", b); ("b3", (n > m))];
+  if Ppx_antithesis_runtime.enabled
+  then
+    Ppx_antithesis_runtime.Guidance.Boolean.run
+      Ppx_antithesis__assertion_catalog.assertion_1 ~details:[]
+      [("b", b);
+      ("b2", b);
+      ("b3", (n <= m));
+      ("b4", (String.equal msg "hello"))]
