@@ -35,7 +35,9 @@
               fileset = lib.fileset.unions [
                 ./dune-project
                 ./antithesis.opam
+                ./antithesis.opam.template
                 ./ppx_antithesis.opam
+                ./ppx_antithesis.opam.template
                 ./src
                 ./format
                 ./ppx

@@ -26,8 +26,7 @@
   (ppx_expect
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (yojson
    (and
     :with-test
@@ -49,28 +48,23 @@
   (ppx_expect
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (ppx_sexp_conv
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (ppx_yojson_conv
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (ppx_yojson_conv_lib
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (sexplib0
    (and
     :with-test
-    (>= v0.17)
-    (< v0.18)))
+    (>= v0.17)))
   (yojson
    (and
     :with-test
