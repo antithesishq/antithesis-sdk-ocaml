@@ -15,7 +15,23 @@ jobs:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
       - run: nix flake check --no-update-lock-file --keep-going --print-build-logs
-      - run: nix develop --no-update-lock-file -c ocamlc -version
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+      - name: Prepare development environment
+        run: nix develop --no-update-lock-file -c ocamlc -version
+      - name: Check OCaml formatting (Jane Street)
+        run: |
+          nix develop --no-update-lock-file -c find src format ppx test \
+            -type f \( -name '*.ml' -o -name '*.mli' \) -exec ocamlformat --check {} +
+      - name: Check Nix formatting
+        run: nix develop --no-update-lock-file -c nixfmt --check *.nix
+      - name: Check OCaml compiler warnings
+        run: nix develop --no-update-lock-file -c env OCAMLPARAM='_,warn-error=+a' dune build -j 4 @all @lint
 
   ocaml:
     name: OCaml ${{ matrix.compiler }} on ${{ matrix.os }}
@@ -45,6 +61,9 @@ jobs:
           opam install . --deps-only --with-test --with-doc -y
           opam install core jsonaf ppx_jsonaf_conv ppx_jane -y
           opam exec -- dune build -j 4 @install @runtest @doc
+      - name: Lint opam manifests
+        if: matrix.compiler == '5.5'
+        run: |
           opam lint antithesis.opam ppx_antithesis.opam
           git diff --exit-code -- '*.opam'
 
