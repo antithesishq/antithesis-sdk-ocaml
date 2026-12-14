@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  nix:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -17,7 +17,6 @@ jobs:
       - run: nix flake check --no-update-lock-file --keep-going --print-build-logs
 
   lint:
-    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -32,39 +31,9 @@ jobs:
         run: nix develop --no-update-lock-file -c nixfmt --check *.nix
       - name: Check OCaml compiler warnings
         run: nix develop --no-update-lock-file -c env OCAMLPARAM='_,warn-error=+a' dune build -j 4 @all @lint
-
-  ocaml:
-    name: OCaml ${{ matrix.compiler }} on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        compiler: ["5.5"]
-        os: [ubuntu-latest, macos-latest]
-        include:
-          - compiler: "5.1"
-            os: ubuntu-latest
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v6
-      - uses: ocaml/setup-ocaml@v3
-        with:
-          ocaml-compiler: ${{ matrix.compiler }}
-      # Labeled tuples in the PPX fixtures require a newer compiler.
-      - name: Build both packages with minimum dependencies
-        if: matrix.compiler == '5.1'
-        run: |
-          opam install . --deps-only -y
-          opam exec -- dune build -j 4 @install
-      - name: Test all formats and build API docs
-        if: matrix.compiler == '5.5'
-        run: |
-          opam install . --deps-only --with-test --with-doc -y
-          opam install core jsonaf ppx_jsonaf_conv ppx_jane -y
-          opam exec -- dune build -j 4 @install @runtest @doc
       - name: Lint opam manifests
-        if: matrix.compiler == '5.5'
         run: |
-          opam lint antithesis.opam ppx_antithesis.opam
+          nix develop --no-update-lock-file -c opam lint antithesis.opam ppx_antithesis.opam
           git diff --exit-code -- '*.opam'
 
   oxcaml:

@@ -101,7 +101,10 @@
 
       devShell.packages =
         pkgs:
-        [ pkgs.nixfmt ]
+        [
+          pkgs.nixfmt
+          pkgs.opam
+        ]
         ++ pkgs.antithesisBuilds.testDeps
         ++ (with pkgs.ocaml-ng.ocamlPackages_5_5; [
           ocaml-lsp
