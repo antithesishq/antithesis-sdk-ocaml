@@ -137,8 +137,10 @@ and `reachable` assertions are reported as never hit.
 
 ## Randomness
 
-`Antithesis.Random` gets randomness from `getrandom(2)`, which Antithesis controls:
-`bytes n`, `int n` (uniform in `[0, n)`), `float n` (in `[0.0, n)`) and `choice list`.
+`Antithesis.Random` provides `bytes n`, `int n` (uniform in `[0, n)`),
+`float n` (in `[0.0, n)`) and `choice list`. On Linux, it calls `getrandom(2)`
+directly so Antithesis can control each draw.
+
 Each call draws afresh, so use values straight away: don't keep them for later, or seed a
 pseudo-random generator with them, or Antithesis can't vary them when it branches the
 simulation.

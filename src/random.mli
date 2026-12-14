@@ -1,8 +1,8 @@
-(** A source of randomness backed by [getrandom(2)]. This is the recommended way of
+(** A source of randomness backed by [getrandom(2)] on Linux. This is the recommended way of
     getting randomness inside an Antithesis test, as it is not seeded and can be
     manipulated deterministically during execution.
 
-    Each call draws afresh from [getrandom(2)], so use values straight away: don't keep
+    On Linux, each call draws afresh from [getrandom(2)], so use values straight away: don't keep
     them for later, or use them to seed a pseudo-random generator, or Antithesis can't
     vary them when it branches the simulation. *)
 

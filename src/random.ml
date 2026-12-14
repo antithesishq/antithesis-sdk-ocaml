@@ -1,4 +1,4 @@
-(* Draws are unbuffered so that each one makes its own [getrandom] call, which lets
+(* On Linux, draws are unbuffered so that each one makes its own [getrandom] call, which lets
    Antithesis control every draw individually. *)
 external getrandom_into : bytes -> unit = "antithesis_random_getrandom"
 
